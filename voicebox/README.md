@@ -1,5 +1,13 @@
 # Voicebox Stack
 
+> [!WARNING]
+> **Legacy / unsupported.** This template and its published Voicebox and adapter
+> images are retained for existing installations. Do not expect maintenance or
+> security updates for the template or those images. For new browser-based voice
+> work, see [VoiceStudio ARM64 CUDA](../voicestudio-cuda-arm64/). If a client uses
+> the adapter’s OpenAI-compatible `/v1/audio/speech` endpoint, verify a compatible
+> replacement before retiring the existing stack.
+
 Voicebox is a local-first AI voice studio for voice cloning, text-to-speech, dictation, and MCP/REST voice I/O. This Stacksmith stack runs the headless Docker web UI/API plus an authenticated OpenAI-compatible TTS sidecar behind Traefik.
 
 Official docs:
@@ -18,10 +26,10 @@ Official docs:
 - Voicebox uses the prebuilt [voicebox-container](https://github.com/MichaelSchmidle/voicebox-container) ARM64 CUDA packaging, not an official upstream image. `VOICEBOX_IMAGE` defaults to `ghcr.io/michaelschmidle/voicebox-container:latest`; override it with a version/digest when reproducibility is required.
 - The default image runs as UID/GID `10001:10001`. Existing storage must be writable by that identity before deployment.
 - The base stack permits registry pulls; the optional source-build overlay retains `pull_policy: never` for local builds.
-- The adapter is a prebuilt multi-architecture image following `latest`, consistent with Stacksmith application-image policy. Portainer never builds adapter source. Override `VOICEBOX_ADAPTER_IMAGE` with a version/digest when reproducibility is required.
+- The adapter defaults to the prebuilt multi-architecture image’s `latest` tag. Portainer never builds adapter source. Override `VOICEBOX_ADAPTER_IMAGE` with a version/digest when reproducibility is required.
 - Only `/v1/audio/*` routes to the bearer-authenticated adapter. Existing Voicebox UI/API routes continue to target Voicebox.
 
-## Quick start
+## Historical setup reference
 
 1. Copy the environment template:
 
@@ -39,7 +47,7 @@ VOICEBOX_NVIDIA_GPU_COUNT=1
 VOICEBOX_ADAPTER_API_KEY=replace-with-a-long-random-secret
 ```
 
-3. For a fresh installation, pull both configured images on the Docker host (for an existing installation, first complete the update checks below):
+3. Before re-pulling images for an existing installation, complete the update checks below. To pull both configured images on the Docker host:
 
 ```bash
 docker compose --env-file voicebox/.env -f voicebox/docker-compose.yml pull
@@ -95,9 +103,9 @@ Before updating an existing installation:
    accessible, and a real authenticated `/v1/audio/speech` request succeeds. CUDA/Qwen
    image validation does not establish this stack's storage migration or adapter integration.
 
-Both `latest` tags are mutable. Voicebox follows reviewed packaging promotions; the
-adapter follows stable releases. Neither requires a host-side source build. The
-Python-based Voicebox healthcheck does not require `curl` in the runtime image.
+Both `latest` tags are mutable; the tag does not indicate ongoing maintenance.
+Neither image requires a host-side source build. The Python-based Voicebox
+healthcheck does not require `curl` in the runtime image.
 
 ### Optional local source build
 
