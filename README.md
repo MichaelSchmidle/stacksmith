@@ -105,7 +105,7 @@ Each service is in its own directory with complete documentation:
 - **Sure** (`sure/`) - Tailnet-routed personal finance dashboard with PostgreSQL, Redis and optional external-assistant MCP access
 - **Paperless-ngx** (`paperless/`) - Private document intake, German/English OCR and searchable archive with PostgreSQL and Redis
 - **Obsidian Web Desktop** (`obsidian/`) - Browser-accessible Obsidian desktop for a Syncthing-backed vault
-- **Voicebox** (`voicebox/`) - ARM64 NVIDIA/CUDA voice studio with prebuilt registry images and an OpenAI-compatible TTS sidecar
+- **Voicebox (legacy, unsupported)** ([`voicebox/`](voicebox/)) - ARM64 NVIDIA/CUDA voice studio and OpenAI-compatible TTS sidecar; retained for existing installations
 - **VoiceStudio ARM64 CUDA** ([`voicestudio-cuda-arm64/`](voicestudio-cuda-arm64/)) - Upstream browser voice workbench with in-app model downloads, persistent storage and authenticated private routing
 - **Buzz** (`buzz/`) - Private human-and-agent collaboration workspace with signed channels, threads, and workflows
 - **vLLM GB10 Qwen 3.6** (`vllm-gb10-qwen-3.6/`) - Specialized DGX Spark / GB10 serving stack for Qwen 3.6 with configurable memory/context knobs
