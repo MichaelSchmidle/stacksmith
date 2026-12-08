@@ -729,6 +729,35 @@ def validate_voicestudio_contract() -> None:
     print("voicestudio: ARM64 CUDA, keyed private routing, persistent model cache and fail-closed inputs: OK")
 
 
+def validate_reverie_pair() -> None:
+    stack = ROOT / "openwebui"
+    ui_repo = "ghcr.io/open-webui/open-webui"
+    sidecar_repo = "ghcr.io/memrok-com/reverie-openwebui"
+    command = ["docker", "compose", "--env-file", str(stack / ".env.example"),
+               "-f", str(stack / "docker-compose.yml")]
+    env = {k: v for k, v in os.environ.items()
+           if not k.startswith(("COMPOSE_", "REVERIE_", "STACKSMITH_OPEN_WEBUI_"))}
+    env.update(REVERIE_ADAPTER_TOKEN="ci-placeholder",
+               REVERIE_REFLECTION_URL="https://example.invalid/v1/chat/completions",
+               REVERIE_REFLECTION_MODEL="ci-placeholder")
+
+    def images(overlay: bool = False, /, **overrides: str) -> dict[str, str]:
+        files = ["-f", str(stack / "docker-compose.reverie.yml")] if overlay else []
+        config = subprocess.check_output(command + files + ["config", "--format", "json"],
+                                         cwd=ROOT, env=env | overrides, text=True)
+        return {name: service["image"] for name, service in json.loads(config)["services"].items()}
+
+    assert images() == {"open-webui": f"{ui_repo}:latest"}
+    legacy = dict(STACKSMITH_OPEN_WEBUI_IMAGE=f"{ui_repo}:local", REVERIE_IMAGE=f"{sidecar_repo}:local")
+    assert images(**legacy) == {"open-webui": legacy["STACKSMITH_OPEN_WEBUI_IMAGE"]}
+    pair = images(True)
+    assert pair.keys() == {"open-webui", "reverie"}
+    for service, repo in (("open-webui", ui_repo), ("reverie", sidecar_repo)):
+        assert re.fullmatch(re.escape(repo) + r"@sha256:[0-9a-f]{64}", pair[service]), service
+    assert images(True, **legacy) == pair
+    print("openwebui: immutable Reverie pair and standalone image override: OK")
+
+
 def main() -> None:
     validate_voicestudio_contract()
     validate_tallyport_contract()
@@ -740,6 +769,7 @@ def main() -> None:
     validate_qwen_reasoning_aliases()
     validate_velogb10_token_budget()
     validate_voicebox_registry_contract()
+    validate_reverie_pair()
 
 
 if __name__ == "__main__":
