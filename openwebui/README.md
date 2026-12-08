@@ -50,11 +50,13 @@ https://ai.yourdomain.com
 ## Optional: Reverie
 
 [Reverie for Open WebUI](https://github.com/memrok-com/reverie-openwebui) adds
-memory to opted-in folders. The Linux amd64 overlay pins stock Open WebUI
-**0.13.4** and Reverie **v0.1.2** in Git. Use `docker-compose.reverie.yml` as the **additional**
-Compose file after `docker-compose.yml`, not as another stack. For Portainer,
-add `openwebui/docker-compose.reverie.yml` to that Git stack's additional paths;
-keep the existing primary path, project, Traefik route and chat volume.
+memory to opted-in folders. The initial Linux amd64 pins are Open WebUI's
+upstream `main` build of the v0.13.4 commit (`0666e59`, not the `:0.13.4` or
+`:0.13.4-slim` image) and Reverie **v0.1.2**. Use `docker-compose.reverie.yml`
+as the **additional** Compose file after `docker-compose.yml`, not as another
+stack. In Portainer, add `openwebui/docker-compose.reverie.yml` to that Git
+stack's additional paths; keep the primary path, project, Traefik route and
+chat volume.
 
 - Set a dedicated `REVERIE_ADAPTER_TOKEN` in the stack environment, not in Git;
   both services receive it.
@@ -75,16 +77,24 @@ for the native Functions and preset. Replacing images neither installs nor updat
 The overlay ignores the old `REVERIE_IMAGE` and `STACKSMITH_OPEN_WEBUI_IMAGE`
 overrides. Standalone Open WebUI still defaults to `latest` and accepts its own
 override. Before first adopting the Git pins, compare them to **both** running
-digests on every overlay instance. If they differ, treat adoption as an upgrade
-or downgrade, not a settings cleanup; do not merge on a deployment-tracked ref
-until those instances are ready.
+image digests on every overlay instance; matching tags or version labels do not
+count. A baseline-recreation pass is sufficient compatibility evidence only
+where both running digests already match the pins. If either differs, treat
+adoption as a version change and apply the qualification and migration checks
+below before merging on a deployment-tracked ref.
 
-For subsequent releases, run the adapter repository's
-[pair qualification](https://github.com/memrok-com/reverie-openwebui/tree/main/compatibility)
-and link the successful `main` run and attempt in one Stacksmith PR changing the
-pair (one digest may stay unchanged). Review the exact starting and target digests
-and resolve any separate native Function/preset migration before approval. An
-installer-only check or a fresh-install pass alone is not upgrade evidence.
+For a version change, dispatch the adapter repository's
+[pair qualification](https://github.com/memrok-com/reverie-openwebui/tree/main/compatibility#qualify-an-update-for-a-git-managed-stack)
+from `main` with `from_ui`, `from_adapter`, `to_ui` and `to_adapter`. If those
+inputs are not available on `main`, the qualification workflow must land there
+first; the legacy UI-only probe cannot qualify a deployment change. Link the
+successful `main` run and attempt in the Stacksmith PR. Verify that both
+`baseline` image references in `qualification.json` match the deployed pair
+and both `candidate` references match the Compose pins, even if one digest is
+unchanged. A fresh-install pass or identical-pair recreation is not evidence
+for a version change. Check the installed native Functions and preset separately:
+even the documented v0.1.1 → v0.1.2 upgrade requires replacing the Memorize
+Function. Do not assume those steps cover older installs.
 
 Merging to a ref watched by Portainer may deploy immediately. Confirm that Git
 polling tracks this Compose file pair, retain the previous image digests, and have
