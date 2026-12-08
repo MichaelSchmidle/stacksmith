@@ -19,6 +19,8 @@ services:
       HOME: /tmp
       XDG_CACHE_HOME: /runtime-cache
       SGLANG_CACHE_DIR: /runtime-cache/sglang
+      FLASHINFER_WORKSPACE_BASE: /runtime-cache/sglang
+      TRITON_CACHE_DIR: /runtime-cache/triton
       HF_HUB_OFFLINE: "1"
       TRANSFORMERS_OFFLINE: "1"
       MAX_JOBS: "2"
