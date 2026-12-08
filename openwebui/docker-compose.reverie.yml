@@ -1,6 +1,7 @@
 services:
   open-webui:
-    image: ${STACKSMITH_OPEN_WEBUI_IMAGE:?Set the verified stock Open WebUI image digest}
+    # Open WebUI 0.13.4; promote both service pins in this file as one pair.
+    image: ghcr.io/open-webui/open-webui@sha256:d6c085678f7e3f474aa2a92ac9831cb68759dcfd951de250ebbb37dac5cd0255
     environment:
       REVERIE_ADAPTER_URL: http://reverie:8766
       REVERIE_ADAPTER_TOKEN: ${REVERIE_ADAPTER_TOKEN:?Set a dedicated shared token}
@@ -15,7 +16,8 @@ services:
       traefik.docker.network: stacksmith
 
   reverie:
-    image: ${REVERIE_IMAGE:?Set the released Reverie image digest}
+    # Reverie v0.1.2 (Linux amd64).
+    image: ghcr.io/memrok-com/reverie-openwebui@sha256:35f2e16c52f1e7fd8ceb6596cfe803f142f37813527cdc4b6c664726cef9b60f
     restart: unless-stopped
     environment:
       REVERIE_ADAPTER_TOKEN: ${REVERIE_ADAPTER_TOKEN:?Set a dedicated shared token}

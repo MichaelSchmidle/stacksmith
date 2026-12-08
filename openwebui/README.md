@@ -50,18 +50,13 @@ https://ai.yourdomain.com
 ## Optional: Reverie
 
 [Reverie for Open WebUI](https://github.com/memrok-com/reverie-openwebui) adds
-memory to opted-in folders. It requires stock Open WebUI **0.13.4** and a released
-Linux amd64 adapter image. Use `docker-compose.reverie.yml` as the **additional**
+memory to opted-in folders. The Linux amd64 overlay pins stock Open WebUI
+**0.13.4** and Reverie **v0.1.2** in Git. Use `docker-compose.reverie.yml` as the **additional**
 Compose file after `docker-compose.yml`, not as another stack. For Portainer,
 add `openwebui/docker-compose.reverie.yml` to that Git stack's additional paths;
 keep the existing primary path, project, Traefik route and chat volume.
 
-- Set `STACKSMITH_OPEN_WEBUI_IMAGE` to the immutable image digest of the already
-  running, verified Open WebUI 0.13.4 install. If it is not 0.13.4, handle the
-  version change separately; do not let enabling Reverie pull a different UI.
-- Set `REVERIE_IMAGE` to the [v0.1.0 alpha](https://github.com/memrok-com/reverie-openwebui/releases/tag/v0.1.0) image:
-  `ghcr.io/memrok-com/reverie-openwebui@sha256:58932d1336f75614a63ac06b49150a4dc6606d4d1e0cdf90aba5eb20cbe974d1`.
-  Set a dedicated `REVERIE_ADAPTER_TOKEN` in the stack environment, not in Git;
+- Set a dedicated `REVERIE_ADAPTER_TOKEN` in the stack environment, not in Git;
   both services receive it.
 - Set `REVERIE_REFLECTION_URL` to the configured LiteLLM chat-completions URL
   (including `/v1/chat/completions`) and `REVERIE_REFLECTION_MODEL` to its model
@@ -72,12 +67,37 @@ keep the existing primary path, project, Traefik route and chat volume.
 Render and inspect the composed configuration privately before applying it; it
 contains secrets. When using the CLI, pass `-f openwebui/docker-compose.yml`
 then `-f openwebui/docker-compose.reverie.yml` to commands for this project. Follow the
-adapter's [v0.1.0 installation guide](https://github.com/memrok-com/reverie-openwebui/blob/v0.1.0/docs/install.md)
-for the native Functions and preset. Starting the sidecar alone does not install them.
+adapter's [v0.1.2 installation guide](https://github.com/memrok-com/reverie-openwebui/blob/v0.1.2/docs/install.md)
+for the native Functions and preset. Replacing images neither installs nor updates them.
+
+### Deploy and update the pair
+
+The overlay ignores the old `REVERIE_IMAGE` and `STACKSMITH_OPEN_WEBUI_IMAGE`
+overrides. Standalone Open WebUI still defaults to `latest` and accepts its own
+override. Before first adopting the Git pins, compare them to **both** running
+digests on every overlay instance. If they differ, treat adoption as an upgrade
+or downgrade, not a settings cleanup; do not merge on a deployment-tracked ref
+until those instances are ready.
+
+For subsequent releases, run the adapter repository's
+[pair qualification](https://github.com/memrok-com/reverie-openwebui/tree/main/compatibility)
+and link the successful `main` run and attempt in one Stacksmith PR changing the
+pair (one digest may stay unchanged). Review the exact starting and target digests
+and resolve any separate native Function/preset migration before approval. An
+installer-only check or a fresh-install pass alone is not upgrade evidence.
+
+Merging to a ref watched by Portainer may deploy immediately. Confirm that Git
+polling tracks this Compose file pair, retain the previous image digests, and have
+a recoverable checkpoint of **both** data volumes before merging a version change.
+After reconciliation, verify both running digests, ordinary chat, and Memorize and
+recall in an enabled folder. Revert the pair together if recovery is needed. A Git
+revert restores image references, not persisted Functions or migrated databases;
+restore the affected data from the pre-upgrade checkpoint when required.
 
 To disable, first follow the adapter's native Function/preset disable steps and
-verify an ordinary chat. Then remove the additional Compose file and adapter
-environment entries, but **keep `STACKSMITH_OPEN_WEBUI_IMAGE` pinned**. Reconcile
+verify an ordinary chat. Set `STACKSMITH_OPEN_WEBUI_IMAGE` to the running UI
+digest **before** removing the additional Compose file and adapter environment
+entries, so standalone Open WebUI does not fall back to `latest`. Reconcile
 the removed `reverie` service in the same project and verify that both
 `stacksmith_open_webui_data` and the project's `reverie-data` volume remain.
 Never remove volumes to turn Reverie off. This is not a restore procedure.
