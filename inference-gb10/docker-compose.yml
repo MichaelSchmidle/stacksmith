@@ -1,0 +1,109 @@
+# One active inference recipe on NVIDIA DGX Spark / GB10.
+services:
+  inference:
+    image: lmsysorg/sglang@sha256:ee7b5f2e97a68a122f172f26bbb6bc76f7f3e505999f302059364fd4d44eefaf
+    platform: linux/arm64
+    container_name: stacksmith_inference_gb10
+    restart: unless-stopped
+    stop_grace_period: 30s
+    user: "${INFERENCE_UID:?Set INFERENCE_UID to the model/cache owner UID}:${INFERENCE_GID:?Set INFERENCE_GID to the model/cache owner GID}"
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 106g
+    memswap_limit: 106g
+    shm_size: 10g
+    environment:
+      TZ: ${TZ:-Europe/Zurich}
+      HOME: /tmp
+      XDG_CACHE_HOME: /runtime-cache
+      SGLANG_CACHE_DIR: /runtime-cache/sglang
+      HF_HUB_OFFLINE: "1"
+      TRANSFORMERS_OFFLINE: "1"
+      MAX_JOBS: "2"
+    volumes:
+      - type: bind
+        source: ${INFERENCE_MODEL_DIR:?Set INFERENCE_MODEL_DIR to the prepared checkpoint directory}
+        target: /model
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ${INFERENCE_CACHE_DIR:?Set INFERENCE_CACHE_DIR to a writable recipe cache directory}
+        target: /runtime-cache
+        bind:
+          create_host_path: false
+    entrypoint: [python3]
+    command:
+      - -m
+      - sglang.launch_server
+      - --model-path
+      - /model
+      - --served-model-name
+      - qwen4-35b-a3b-nvfp4
+      - --host
+      - 0.0.0.0
+      - --port
+      - "8000"
+      - --api-key
+      - ${INFERENCE_API_KEY:?Set INFERENCE_API_KEY to a strong random Bearer token}
+      - --trust-remote-code
+      - --tp-size
+      - "1"
+      - --max-running-requests
+      - "1"
+      - --context-length
+      - "131072"
+      - --mem-fraction-static
+      - "0.65"
+      - --chunked-prefill-size
+      - "2048"
+      - --no-ple-offload-embedding
+      - --qsa-indexer-dtype
+      - fp8_e4m3
+      - --linear-attn-prefill-backend
+      - flashinfer
+      - --linear-attn-decode-backend
+      - flashinfer
+      - --mamba-ssm-dtype
+      - bfloat16
+      - --speculative-algorithm
+      - NEXTN
+      - --speculative-num-steps
+      - "3"
+      - --speculative-eagle-topk
+      - "1"
+      - --speculative-num-draft-tokens
+      - "4"
+      - --reasoning-parser
+      - qwen4
+      - --tool-call-parser
+      - qwen4
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=5).close()"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 25m
+    networks:
+      - stacksmith
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.inference-gb10.rule=Host(`${INFERENCE_HOSTNAME:?Set INFERENCE_HOSTNAME to the routed hostname}`)"
+      - "traefik.http.routers.inference-gb10.entrypoints=websecure-tailscale"
+      - "traefik.http.routers.inference-gb10.tls.certresolver=stacksmith"
+      - "traefik.http.routers.inference-gb10.middlewares=secure-headers@docker"
+      - "traefik.http.routers.inference-gb10.service=inference-gb10"
+      - "traefik.http.services.inference-gb10.loadbalancer.server.port=8000"
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+
+networks:
+  stacksmith:
+    external: true

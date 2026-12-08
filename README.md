@@ -108,10 +108,14 @@ Each service is in its own directory with complete documentation:
 - **Voicebox (legacy, unsupported)** ([`voicebox/`](voicebox/)) - ARM64 NVIDIA/CUDA voice studio and OpenAI-compatible TTS sidecar; retained for existing installations
 - **VoiceStudio ARM64 CUDA** ([`voicestudio-cuda-arm64/`](voicestudio-cuda-arm64/)) - Upstream browser voice workbench with in-app model downloads, persistent storage and authenticated private routing
 - **Buzz** (`buzz/`) - Private human-and-agent collaboration workspace with signed channels, threads, and workflows
-- **vLLM GB10 Qwen 3.6** (`vllm-gb10-qwen-3.6/`) - Specialized DGX Spark / GB10 serving stack for Qwen 3.6 with configurable memory/context knobs
-- **SGLang GB10 Qwen 3.8** (`sglang-gb10-qwen-3.8/`) - Single-model DGX Spark / GB10 stack for Qwen 3.8 NVFP4 with DSpark and 262K native context
-- **SGLang GB10 Nemotron 3.5 Super VL** (`sglang-gb10-nemotron-3.5-super-vl/`) - Single-Spark NVFP4 vision-language candidate with LiLiCorr, authenticated private routing and a later-commissioning runbook
-- **veloGB10 Qwen 3.8 Canary** (`velogb10-qwen-3.8/`) - Isolated DGX Spark / GB10 speed canary using the pinned veloGB10 release, NVFP4 target, and DFlash 2
+- **GB10 Inference** ([`inference-gb10/`](inference-gb10/)) - One evolving DGX Spark inference stack; currently Qwen4-35B-A3B NVFP4 on SGLang.
+
+Earlier GB10 recipes remain available for existing deployments and rollback; use `inference-gb10/` for new deployments. Do not co-run these model servers on one Spark:
+
+- [vLLM GB10 Qwen 3.6](vllm-gb10-qwen-3.6/)
+- [SGLang GB10 Qwen 3.8](sglang-gb10-qwen-3.8/)
+- [SGLang GB10 Nemotron 3.5 Super VL](sglang-gb10-nemotron-3.5-super-vl/)
+- [veloGB10 Qwen 3.8 canary](velogb10-qwen-3.8/)
 
 Each service includes:
 
