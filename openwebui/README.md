@@ -50,9 +50,10 @@ https://ai.yourdomain.com
 ## Optional: Reverie
 
 [Reverie for Open WebUI](https://github.com/memrok-com/reverie-openwebui) adds
-memory to opted-in folders. The initial Linux amd64 pins are Open WebUI's
-upstream `main` build of the v0.13.4 commit (`0666e59`, not the `:0.13.4` or
-`:0.13.4-slim` image) and Reverie **v0.1.2**. Use `docker-compose.reverie.yml`
+memory to opted-in folders. The Linux amd64 overlay pins **Open WebUI v0.14.0**
+and **Reverie v0.1.3** by digest. This pair passed
+[fresh install, retained-state upgrade, and recovery qualification](https://github.com/memrok-com/reverie-openwebui/actions/runs/48259411158/attempts/1).
+Use `docker-compose.reverie.yml`
 as the **additional** Compose file after `docker-compose.yml`, not as another
 stack. In Portainer, add `openwebui/docker-compose.reverie.yml` to that Git
 stack's additional paths; keep the primary path, project, Traefik route and
@@ -68,9 +69,13 @@ chat volume.
 
 Render and inspect the composed configuration privately before applying it; it
 contains secrets. When using the CLI, pass `-f openwebui/docker-compose.yml`
-then `-f openwebui/docker-compose.reverie.yml` to commands for this project. Follow the
-adapter's [v0.1.2 installation guide](https://github.com/memrok-com/reverie-openwebui/blob/v0.1.2/docs/install.md)
-for the native Functions and preset. Replacing images neither installs nor updates them.
+then `-f openwebui/docker-compose.reverie.yml` to commands for this project. For a
+fresh Reverie install, use the
+[v0.1.3 installation guide](https://github.com/memrok-com/reverie-openwebui/blob/v0.1.3/docs/install.md)
+to install the native Functions and preset on the qualified **v0.14.0** host;
+do not downgrade to the guide's documented v0.13.4 baseline. Stacksmith's overlay
+already adds the sidecar. Replacing images neither installs nor updates the
+Functions or preset.
 
 ### Deploy and update the pair
 
@@ -93,8 +98,9 @@ successful `main` run and attempt in the Stacksmith PR. Verify that both
 and both `candidate` references match the Compose pins, even if one digest is
 unchanged. A fresh-install pass or identical-pair recreation is not evidence
 for a version change. Check the installed native Functions and preset separately:
-even the documented v0.1.1 → v0.1.2 upgrade requires replacing the Memorize
-Function. Do not assume those steps cover older installs.
+the v0.1.2 → v0.1.3 upgrade leaves them unchanged. Do not rerun the clean
+installer for that upgrade. The guide's v0.1.1 → v0.1.2 Memorize replacement is
+only for that earlier transition and does not cover older installs.
 
 Merging to a ref watched by Portainer may deploy immediately. Confirm that Git
 polling tracks this Compose file pair, retain the previous image digests, and have
