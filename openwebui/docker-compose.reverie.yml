@@ -1,7 +1,7 @@
 services:
   open-webui:
-    # Open WebUI main build of the v0.13.4 commit (0666e59), not the :0.13.4 image.
-    image: ghcr.io/open-webui/open-webui@sha256:d6c085678f7e3f474aa2a92ac9831cb68759dcfd951de250ebbb37dac5cd0255
+    # Open WebUI v0.14.0.
+    image: ghcr.io/open-webui/open-webui@sha256:91698f9fdb11b70a07db780f95a1d4dd06ffdfa36a0830424bb0ff4312e12c10
     environment:
       REVERIE_ADAPTER_URL: http://reverie:8766
       REVERIE_ADAPTER_TOKEN: ${REVERIE_ADAPTER_TOKEN:?Set a dedicated shared token}
@@ -16,8 +16,8 @@ services:
       traefik.docker.network: stacksmith
 
   reverie:
-    # Reverie v0.1.2 (Linux amd64).
-    image: ghcr.io/memrok-com/reverie-openwebui@sha256:35f2e16c52f1e7fd8ceb6596cfe803f142f37813527cdc4b6c664726cef9b60f
+    # Reverie v0.1.3 (Linux amd64).
+    image: ghcr.io/memrok-com/reverie-openwebui@sha256:9dc66cac69af023c19f4195ff8c16a6d0afb6676d973def5990c3047990a6e46
     restart: unless-stopped
     environment:
       REVERIE_ADAPTER_TOKEN: ${REVERIE_ADAPTER_TOKEN:?Set a dedicated shared token}
