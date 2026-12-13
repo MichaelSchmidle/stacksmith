@@ -8,7 +8,22 @@ services:
     init: true
     stop_signal: SIGINT
     stop_grace_period: 30s
-    network_mode: none
+    # Host-network Traefik can reach this bridge without exposing ACE to peer stacks.
+    networks:
+      - ace-private
+    labels:
+      traefik.enable: "true"
+      traefik.docker.network: stacksmith_ace_music_gb10
+      # Allow direct navigation and same-origin UI requests, not commands from other sites.
+      traefik.http.routers.ace-music.rule: >-
+        Host(`${ACE_HOSTNAME:?Set ACE_HOSTNAME to the routed hostname}`) &&
+        (Header(`Sec-Fetch-Site`, `same-origin`) ||
+        (Method(`GET`) && Header(`Sec-Fetch-Site`, `none`)))
+      traefik.http.routers.ace-music.entrypoints: websecure-tailscale
+      traefik.http.routers.ace-music.tls.certresolver: stacksmith
+      traefik.http.routers.ace-music.middlewares: secure-headers@docker
+      traefik.http.routers.ace-music.service: ace-music
+      traefik.http.services.ace-music.loadbalancer.server.port: "8080"
     user: "${ACE_UID:?Set ACE_UID}:${ACE_GID:?Set ACE_GID}"
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
@@ -50,14 +65,13 @@ services:
         target: /cache
         bind:
           create_host_path: false
-    # ACE only listens on container loopback. Forward a private socket over SSH.
+    # ACE only listens on container loopback. Keep the forwarder inside this container.
     entrypoint: ["/bin/sh", "-ec"]
     command:
       - |
         umask 077
         test "$$(id -u)" != 0
-        if [ -S /work/ace.sock ]; then rm /work/ace.sock; fi
-        socat UNIX-LISTEN:/work/ace.sock,mode=0600,fork TCP4:127.0.0.1:23765 &
+        socat TCP4-LISTEN:8080,reuseaddr,fork TCP4:127.0.0.1:23765 &
         exec acemusic serve --port 23765 --models /models --out /work/songs \
           --backend pytorch --lm-backend vllm --target /models/lm-int4 \
           --kv-cache-memory-bytes 1073741824 --gpu-memory-utilization 0.15
@@ -65,9 +79,14 @@ services:
       test:
         - CMD-SHELL
         - >-
-          curl -fsS --max-time 4 --unix-socket /work/ace.sock http://localhost/api/info |
+          curl -fsS --max-time 4 http://127.0.0.1:8080/api/info |
           python -c 'import json,sys; sys.exit(json.load(sys.stdin).get("readiness") != "ready")'
       interval: 30s
       timeout: 6s
       start_period: 5m
       retries: 3
+
+networks:
+  ace-private:
+    name: stacksmith_ace_music_gb10
+    internal: true
