@@ -4,7 +4,7 @@ Run [ACE Music](https://acemusic.ai) on demand. Start the stack, open your HTTPS
 
 **No application login.** Anyone who can reach the Spark's Tailscale HTTPS port can use the API and access the library. Restrict that port to trusted clients before deployment. Do not expose it publicly.
 
-**Upgrading from the SSH setup?** Stop the old stack and close the tunnel. Configure the hostname and access below, then redeploy (not just restart). The existing image, paths and library carry over. The SSH socket is no longer served.
+**Upgrading from the SSH setup?** Stop the old stack and close the tunnel. If `ace.sock` remains in `ACE_DATA_DIR`, confirm it is an unused Unix socket before removing it. Configure the hostname and access below, then redeploy (not just restart). The existing image, paths and library carry over.
 
 ## Prepare the Spark once
 
@@ -12,7 +12,7 @@ Use Linux ARM64 with a CUDA 13-compatible NVIDIA driver, NVIDIA Container Toolki
 
 Run [Stacksmith Traefik](../traefik/) on the same host. Point a DNS name such as `music.example.com` at the Spark's Tailscale IPv4 address. Set `ACE_HOSTNAME` to that name without a scheme, port or path. The `websecure-tailscale` entrypoint and `stacksmith` certificate resolver handle HTTPS.
 
-Unlike stacks on the shared Docker network, ACE uses its own internal network with no published ports. Host-network Traefik reaches the container directly. Trust the Docker host and keep other containers off this network: direct connections bypass Traefik.
+ACE uses its own internal Docker network with no published ports. Traefik reaches ACE directly from the host. Local users, host processes and host-network containers can use the same path to bypass Traefik's browser checks. Run ACE only on a trusted host and keep other containers off the ACE network.
 
 Run from `ace-music-gb10/` on the target Docker host. This is a local build rather than `latest`: the [v0.1.2 CLI](https://github.com/ACE-Music/ACE-Music-V1-Flash/tree/v0.1.2) needs an ARM64 build with matching Python workers. The image uses the upstream lockfiles and contains no model weights.
 
@@ -62,6 +62,8 @@ Run `docker compose stop` on the Spark to free memory. Closing the browser leave
 - `ACE_CACHE_DIR`: disposable compilation caches. Clear only when stopped.
 - `ACE_MODELS_DIR`: separately downloaded weights. Keep the matching revision for rollback.
 
-For Portainer, use the same prebuilt local tag, `ace-music-gb10/docker-compose.yml` and the template variables on a standalone Docker endpoint. Use stack **Start** and **Stop** instead of Compose. Keep image pulls off for the local tag. Choose an update policy that fits your sessions: Git updates can recreate a running container despite `restart: "no"`.
+For Portainer, use the same prebuilt local tag, `ace-music-gb10/docker-compose.yml` and the template variables on a standalone Docker endpoint. Keep image pulls off for the local tag. Use **Start** and **Stop** on the stack, not just the container.
+
+Choose an update policy that fits your sessions. In [Portainer CE 2.45.5](https://github.com/portainer/portainer/blob/2.45.5/api/stacks/deployments/deploy.go#L38-L60), Git polling skips stacks marked inactive, but a stack webhook can start a stopped stack and expose ACE without a login. Git updates can also recreate a running container despite `restart: "no"`.
 
 Before upgrading, save the current image ID, tag, configuration and a recoverable data backup. Build updates under a new tag. To roll back, stop the stack, restore the matching configuration, image, weights and data if needed, then recreate the container.
