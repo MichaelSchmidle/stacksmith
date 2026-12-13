@@ -42,13 +42,15 @@ docker compose logs --tail 30 ace-music
 
 Wait for `healthy` before generating. First startup can take several minutes while kernels compile. A visible UI alone does not mean the models loaded: the health check requires `/api/info` to report `ready`. If warm-up fails, check the three model subdirectories, their permissions and free memory before restarting.
 
-On your **workstation**, replace the SSH destination and keep this command running:
+**Before opening the tunnel**, use a trusted workstation and close unrelated sites in all browsers and profiles. Local processes can reach the forwarded port. Depending on browser protections, a web page could start a generation, change settings or stop ACE without being able to read the response. Close the tunnel before resuming other browsing.
+
+On your workstation, replace the SSH destination and keep this command running:
 
 ```sh
 ssh -NT -o ExitOnForwardFailure=yes -L 127.0.0.1:23765:/srv/ace-music-gb10/data/ace.sock user@spark.example.com
 ```
 
-Open <http://127.0.0.1:23765>, enter a description under **Compose**, select **Audio** or **Score + audio**, then **Generate**. Only use a trusted workstation: other local processes can reach the forwarded port while SSH is connected.
+Open <http://127.0.0.1:23765>, enter a description under **Compose**, select **Audio** or **Score + audio**, then **Generate**.
 
 ## Stop and retain your work
 
