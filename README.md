@@ -108,6 +108,7 @@ Each service is in its own directory with complete documentation:
 - **Voicebox (legacy, unsupported)** ([`voicebox/`](voicebox/)) - ARM64 NVIDIA/CUDA voice studio and OpenAI-compatible TTS sidecar; retained for existing installations
 - **VoiceStudio ARM64 CUDA** ([`voicestudio-cuda-arm64/`](voicestudio-cuda-arm64/)) - Upstream browser voice workbench with in-app model downloads, persistent storage and authenticated private routing
 - **Buzz** (`buzz/`) - Private human-and-agent collaboration workspace with signed channels, threads, and workflows
+- **[ACE Music](https://acemusic.ai) v1 Flash** ([`ace-music-gb10/`](ace-music-gb10/)) - On-demand music generation on DGX Spark with a private SSH tunnel.
 - **GB10 Inference** ([`inference-gb10/`](inference-gb10/)) - One evolving DGX Spark inference stack; currently Qwen4-35B-A3B NVFP4 on SGLang.
 
 Earlier GB10 recipes remain available for existing deployments and rollback; use `inference-gb10/` for new deployments. Do not co-run these model servers on one Spark:

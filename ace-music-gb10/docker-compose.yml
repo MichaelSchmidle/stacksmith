@@ -1,0 +1,73 @@
+services:
+  ace-music:
+    image: stacksmith_ace_music_gb10:0.1.2-1
+    pull_policy: never
+    platform: linux/arm64
+    container_name: stacksmith_ace_music_gb10
+    restart: "no"
+    init: true
+    stop_signal: SIGINT
+    stop_grace_period: 30s
+    network_mode: none
+    user: "${ACE_UID:?Set ACE_UID}:${ACE_GID:?Set ACE_GID}"
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    gpus: all
+    mem_limit: 26g
+    memswap_limit: 26g
+    cpus: 6
+    pids_limit: 1024
+    shm_size: 1g
+    environment:
+      TZ: ${TZ:-Europe/Zurich}
+      HOME: /work
+      XDG_CACHE_HOME: /cache
+      TORCHINDUCTOR_CACHE_DIR: /cache/torchinductor
+      TRITON_CACHE_DIR: /cache/triton
+      VLLM_CACHE_ROOT: /cache/vllm
+      HF_HUB_OFFLINE: "1"
+      VLLM_NO_USAGE_STATS: "1"
+      MAX_JOBS: "1"
+      TORCHINDUCTOR_COMPILE_THREADS: "1"
+      OMP_NUM_THREADS: "2"
+      ACEMUSIC_AUTO_CONFIG: "0"
+      ACEMUSIC_LOW_VRAM: "1"
+      ACEMUSIC_AUDIO_VRAM_GIB: "4"
+    volumes:
+      - type: bind
+        source: ${ACE_MODELS_DIR:?Set ACE_MODELS_DIR}
+        target: /models
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ${ACE_DATA_DIR:?Set ACE_DATA_DIR}
+        target: /work
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ${ACE_CACHE_DIR:?Set ACE_CACHE_DIR}
+        target: /cache
+        bind:
+          create_host_path: false
+    # ACE only listens on container loopback. Forward a private socket over SSH.
+    entrypoint: ["/bin/sh", "-ec"]
+    command:
+      - |
+        umask 077
+        test "$$(id -u)" != 0
+        if [ -S /work/ace.sock ]; then rm /work/ace.sock; fi
+        socat UNIX-LISTEN:/work/ace.sock,mode=0600,fork TCP4:127.0.0.1:23765 &
+        exec acemusic serve --port 23765 --models /models --out /work/songs \
+          --backend pytorch --lm-backend vllm --target /models/lm-int4 \
+          --kv-cache-memory-bytes 1073741824 --gpu-memory-utilization 0.15
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - >-
+          curl -fsS --max-time 4 --unix-socket /work/ace.sock http://localhost/api/info |
+          python -c 'import json,sys; sys.exit(json.load(sys.stdin).get("readiness") != "ready")'
+      interval: 30s
+      timeout: 6s
+      start_period: 5m
+      retries: 3
