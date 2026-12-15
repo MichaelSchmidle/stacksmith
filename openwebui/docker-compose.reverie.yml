@@ -16,8 +16,8 @@ services:
       traefik.docker.network: stacksmith
 
   reverie:
-    # Reverie v0.1.3 (Linux amd64).
-    image: ghcr.io/memrok-com/reverie-openwebui@sha256:9dc66cac69af023c19f4195ff8c16a6d0afb6676d973def5990c3047990a6e46
+    # Reverie adapter v0.2.0 (Linux amd64). Update all five Functions in place.
+    image: ghcr.io/memrok-com/reverie-openwebui@sha256:af38a7c55f737b8c69b455dcd1b800ee7caf3c89d92cb3c8c2aea45921fd67ce
     restart: unless-stopped
     environment:
       REVERIE_ADAPTER_TOKEN: ${REVERIE_ADAPTER_TOKEN:?Set a dedicated shared token}

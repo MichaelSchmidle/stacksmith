@@ -51,8 +51,9 @@ https://ai.yourdomain.com
 
 [Reverie for Open WebUI](https://github.com/memrok-com/reverie-openwebui) adds
 memory to opted-in folders. The Linux amd64 overlay pins **Open WebUI v0.14.0**
-and **Reverie v0.1.3** by digest. This pair passed
-[fresh install, retained-state upgrade, and recovery qualification](https://github.com/memrok-com/reverie-openwebui/actions/runs/48259411158/attempts/1).
+and **Reverie adapter v0.2.0** (engine v0.4.0) by digest. This pair passed
+[fresh install, migration from adapter v0.1.3, and recovery](https://github.com/memrok-com/reverie-openwebui/actions/runs/49482642118/attempts/1).
+**Already running Reverie?** [Upgrade the five Functions too](#upgrade-from-adapter-v013).
 Use `docker-compose.reverie.yml`
 as the **additional** Compose file after `docker-compose.yml`, not as another
 stack. In Portainer, add `openwebui/docker-compose.reverie.yml` to that Git
@@ -71,11 +72,31 @@ Render and inspect the composed configuration privately before applying it; it
 contains secrets. When using the CLI, pass `-f openwebui/docker-compose.yml`
 then `-f openwebui/docker-compose.reverie.yml` to commands for this project. For a
 fresh Reverie install, use the
-[v0.1.3 installation guide](https://github.com/memrok-com/reverie-openwebui/blob/v0.1.3/docs/install.md)
+[v0.2.0 installation guide](https://github.com/memrok-com/reverie-openwebui/blob/v0.2.0/docs/install.md)
 to install the native Functions and preset on the qualified **v0.14.0** host;
 do not downgrade to the guide's documented v0.13.4 baseline. Stacksmith's overlay
 already adds the sidecar. Replacing images neither installs nor updates the
 Functions or preset.
+
+### Upgrade from adapter v0.1.3
+
+1. **Before merging**, check for local Function edits. Replacement removes them,
+   including any custom toolbar icons and labels. Restrict player access at the
+   route or network so the block survives a Portainer redeploy on the next poll.
+   Drain saves and stop both services without removing the containers. Keep the
+   old image pins and take an encrypted checkpoint of both volumes, any external
+   UI database and Open WebUI's session-signing secret. With this stack's defaults,
+   the UI generates `/app/backend/.webui_secret_key` **outside** the data volume;
+   capture it before removing or recreating the UI container.
+2. Keep the same UI digest. Follow the [v0.2.0 upgrade steps](https://github.com/memrok-com/reverie-openwebui/blob/v0.2.0/docs/install.md#upgrade-to-adapter-v020)
+   with access restricted: replace all five Function sources in place, not via
+   the clean installer. Preserve the preset, grants, action bindings and flags.
+   Even inspection upgrades an opened database to schema 4. To roll back, stop
+   both services and restore the old pins **and both stores** together.
+3. Check a saved cutoff without resaving, then test Memorize and recall in a new
+   private folder and ordinary chat outside it before reopening access.
+   [Review existing folders before the first save](https://github.com/memrok-com/reverie-openwebui/blob/v0.2.0/docs/install.md#before-the-first-save-in-an-existing-folder):
+   earlier scenes may be sent to the provider again, incur charges and change later memories.
 
 ### Deploy and update the pair
 
@@ -97,10 +118,10 @@ successful `main` run and attempt in the Stacksmith PR. Verify that both
 `baseline` image references in `qualification.json` match the deployed pair
 and both `candidate` references match the Compose pins, even if one digest is
 unchanged. A fresh-install pass or identical-pair recreation is not evidence
-for a version change. Check the installed native Functions and preset separately:
-the v0.1.2 → v0.1.3 upgrade leaves them unchanged. Do not rerun the clean
-installer for that upgrade. The guide's v0.1.1 → v0.1.2 Memorize replacement is
-only for that earlier transition and does not cover older installs.
+for a version change. For the v0.1.3 → v0.2.0 transition above, set `migration`
+to `function-migration-0.1.3-to-0.2.0` and require that exact `kind` plus
+`recovery: pass` in the receipt. The default image-only check deliberately
+rejects changed Functions. Check the installed Functions and preset separately.
 
 Merging to a ref watched by Portainer may deploy immediately. Confirm that Git
 polling tracks this Compose file pair, retain the previous image digests, and have
