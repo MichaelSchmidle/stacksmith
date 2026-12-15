@@ -80,9 +80,14 @@ Functions or preset.
 
 ### Upgrade from adapter v0.1.3
 
-1. **Before merging**, block player traffic, drain saves, stop both services and
-   take a recoverable checkpoint of both volumes and any external UI database.
-   Keep the old image pins and signing key. Portainer may deploy on its next poll.
+1. **Before merging**, check for local Function edits. Replacement removes them,
+   including any custom toolbar icons and labels. Restrict player access at the
+   route or network so the block survives a Portainer redeploy on the next poll.
+   Drain saves and stop both services without removing the containers. Keep the
+   old image pins and take an encrypted checkpoint of both volumes, any external
+   UI database and Open WebUI's session-signing secret. With this stack's defaults,
+   the UI generates `/app/backend/.webui_secret_key` **outside** the data volume;
+   capture it before removing or recreating the UI container.
 2. Keep the same UI digest. Follow the [v0.2.0 upgrade steps](https://github.com/memrok-com/reverie-openwebui/blob/v0.2.0/docs/install.md#upgrade-to-adapter-v020)
    with access restricted: replace all five Function sources in place, not via
    the clean installer. Preserve the preset, grants, action bindings and flags.
