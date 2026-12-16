@@ -101,7 +101,7 @@ Each service is in its own directory with complete documentation:
 - **Uptime Kuma** (`uptimekuma/`) - Uptime monitoring
 - **Home Assistant** (`homeassistant/`) - Home automation platform
 - **Open WebUI** (`openwebui/`) - Chat interface for OpenAI-compatible local and remote models
-- **[Hindsight](hindsight/)** (`hindsight/`) - Personal memory bank with per-chat opt-in through Open WebUI MCP
+- **[Hindsight](hindsight/)** (`hindsight/`) - Named memory banks with one Open WebUI MCP connector per bank and per-chat opt-in
 - **LiteLLM** (`litellm/`) - OpenAI-compatible model proxy for Open WebUI, LM Studio, vLLM, and hosted APIs
 - **Sure** (`sure/`) - Tailnet-routed personal finance dashboard with PostgreSQL, Redis and optional external-assistant MCP access
 - **Paperless-ngx** (`paperless/`) - Private document intake, German/English OCR and searchable archive with PostgreSQL and Redis

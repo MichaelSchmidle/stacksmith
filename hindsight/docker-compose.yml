@@ -23,7 +23,7 @@ services:
     labels:
       - "traefik.enable=true"
       - "traefik.docker.network=stacksmith"
-      - "traefik.http.routers.hindsight.rule=Host(`${HINDSIGHT_HOSTNAME:?Set the private Hindsight hostname}`) && Path(`/mcp/personal/`)"
+      - "traefik.http.routers.hindsight.rule=Host(`${HINDSIGHT_HOSTNAME:?Set the private Hindsight hostname}`) && PathRegexp(`^/mcp/(personal|folder-[a-z0-9]+(-[a-z0-9]+)*)/$$`)"
       - "traefik.http.routers.hindsight.entrypoints=websecure-tailscale"
       - "traefik.http.routers.hindsight.tls=true"
       - "traefik.http.routers.hindsight.tls.certresolver=stacksmith"
