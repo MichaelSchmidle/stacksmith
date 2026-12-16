@@ -1,0 +1,62 @@
+services:
+  hindsight:
+    image: images.hindsight.ai/hindsight-api:latest
+    container_name: stacksmith_hindsight
+    restart: unless-stopped
+    depends_on:
+      hindsight-db:
+        condition: service_healthy
+    environment:
+      TZ: ${TZ:-Europe/Zurich}
+      HINDSIGHT_API_DATABASE_URL: postgresql://hindsight:${HINDSIGHT_DB_PASSWORD:?Set a random hex database password}@hindsight-db:5432/hindsight
+      HINDSIGHT_API_LLM_PROVIDER: openai
+      HINDSIGHT_API_LLM_BASE_URL: ${HINDSIGHT_API_LLM_BASE_URL:?Set the local LLM URL ending in /v1}
+      HINDSIGHT_API_LLM_MODEL: ${HINDSIGHT_API_LLM_MODEL:?Set a structured-output model}
+      HINDSIGHT_API_LLM_API_KEY: ${HINDSIGHT_API_LLM_API_KEY:?Set the local LLM key}
+      HINDSIGHT_API_TENANT_EXTENSION: hindsight_api.extensions.builtin.tenant:ApiKeyTenantExtension
+      HINDSIGHT_API_TENANT_API_KEY: ${HINDSIGHT_API_TENANT_API_KEY:?Set a separate random hex API key}
+      HINDSIGHT_API_MCP_ENABLED_TOOLS: retain,recall
+      HINDSIGHT_API_MCP_STATELESS: "true"
+    networks:
+      - stacksmith
+      - hindsight-private
+    labels:
+      - "traefik.enable=true"
+      - "traefik.docker.network=stacksmith"
+      - "traefik.http.routers.hindsight.rule=Host(`${HINDSIGHT_HOSTNAME:?Set the private Hindsight hostname}`) && Path(`/mcp/personal/`)"
+      - "traefik.http.routers.hindsight.entrypoints=websecure-tailscale"
+      - "traefik.http.routers.hindsight.tls=true"
+      - "traefik.http.routers.hindsight.tls.certresolver=stacksmith"
+      - "traefik.http.routers.hindsight.middlewares=secure-headers@docker"
+      - "traefik.http.services.hindsight.loadbalancer.server.port=8888"
+
+  hindsight-db:
+    image: pgvector/pgvector:pg17
+    container_name: stacksmith_hindsight_db
+    restart: unless-stopped
+    environment:
+      TZ: ${TZ:-Europe/Zurich}
+      POSTGRES_DB: hindsight
+      POSTGRES_USER: hindsight
+      POSTGRES_PASSWORD: ${HINDSIGHT_DB_PASSWORD:?Set a random hex database password}
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U hindsight -d hindsight"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    volumes:
+      - hindsight-data:/var/lib/postgresql/data
+    networks:
+      - hindsight-private
+    labels:
+      - "traefik.enable=false"
+
+volumes:
+  hindsight-data:
+    name: stacksmith_hindsight_data
+
+networks:
+  stacksmith:
+    external: true
+  hindsight-private:
+    internal: true
